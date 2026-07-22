@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}ThreatBot Chat - ThreatBot{% endblock %}
+{% block page_title %}ThreatBot Chat{% endblock %}
+
+{% block content %}
+<div class="bot-container animate__animated animate__fadeIn">
+    <div class="chat-wrapper glass-card">
+        <!-- Chat Header -->
+        <div class="chat-header">
+            <div class="bot-avatar">
+                <i class="fas fa-robot"></i>
+            </div>
+            <div class="bot-info">
+                <h5>ThreatBot</h5>
+                <span class="bot-status"><i class="fas fa-circle text-success me-1"></i>Online - Ready to analyze</span>
+            </div>
+        </div>
+
+        <!-- Chat Messages -->
+        <div class="chat-messages" id="chat-messages">
+            <!-- Welcome Message -->
+            <div class="chat-message bot-message">
+                <div class="message-avatar"><i class="fas fa-robot"></i></div>
+                <div class="message-content">
+                    <div class="message-bubble">
+                        <p>Hello! 👋 I'm <strong>ThreatBot</strong>, your virtual SOC analyst assistant.</p>
+                        <p>I can analyze Indicators of Compromise (IOCs) such as:</p>
+                        <ul>
+                            <li>🌐 IP Addresses - <code>analyze 8.8.8.8</code></li>
+                            <li>🔗 Domains - <code>check google.com</code></li>
+                            <li>📄 URLs - <code>lookup https://example.com</code></li>
+                            <li>🔐 File Hashes - <code>scan d41d8cd98f00b204e9800998ecf8427e</code></li>
+                        </ul>
+                        <p>Type a command or just paste an IOC to get started!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Action Buttons -->
+        <div class="quick-actions" id="quick-actions">
+            <button class="quick-btn" onclick="quickAction('8.8.8.8')">Analyze 8.8.8.8</button>
+            <button class="quick-btn" onclick="quickAction('google.com')">Check google.com</button>
+            <button class="quick-btn" onclick="quickAction('help')">Help</button>
+        </div>
+
+        <!-- Chat Input -->
+        <div class="chat-input-area">
+            <div class="input-group">
+                <input type="text" id="chat-input" class="form-control" placeholder="Enter IOC or command..." autocomplete="off">
+                <button class="btn btn-primary" id="send-btn" onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bot-container { padding: 20px; height: calc(100vh - 120px); display: flex; }
+.chat-wrapper { width: 100%; display: flex; flex-direction: column; border-radius: 15px; }
+.chat-header { display: flex; align-items: center; padding: 15px 20px; border-bottom: 1px solid #333; }
+.bot-avatar { width: 45px; height: 45px; border-radius: 50%; background: linear-gradient(135deg, #0d6efd, #6610f2); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; color: white; margin-right: 12px; }
+.bot-info h5 { margin: 0; color: #fff; }
+.bot-status { font-size: 0.8rem; color: #28a745; }
+.chat-messages { flex: 1; overflow-y: auto; padding: 20px; scroll-behavior: smooth; }
+.chat-message { display: flex; margin-bottom: 15px; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.bot-message { align-items: flex-start; }
+.user-message { align-items: flex-start; flex-direction: row-reverse; }
+.message-avatar { width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; color: white; }
+.bot-message .message-avatar { background: linear-gradient(135deg, #0d6efd, #6610f2); margin-right: 10px; }
+.user-message .message-avatar { background: linear-gradient(135deg, #17a2b8, #20c997); margin-left: 10px; }
+.message-content { max-width: 70%; }
+.message-bubble { padding: 12px 16px; border-radius: 12px; line-height: 1.6; }
+.bot-message .message-bubble { background: rgba(13,110,253,0.15); border: 1px solid rgba(13,110,253,0.3); color: #ddd; }
+.user-message .message-bubble { background: rgba(23,162,184,0.2); border: 1px solid rgba(23,162,184,0.3); color: #ddd; }
+.message-bubble code { background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px; color: #ffc107; }
+.message-bubble h3 { color: #fff; margin-top: 10px; }
+.quick-actions { padding: 10px 20px; display: flex; gap: 8px; flex-wrap: wrap; }
+.quick-btn { padding: 5px 12px; border-radius: 20px; background: rgba(13,110,253,0.2); border: 1px solid rgba(13,110,253,0.4); color: #0d6efd; font-size: 0.8rem; cursor: pointer; transition: all 0.3s; }
+.quick-btn:hover { background: rgba(13,110,253,0.4); }
+.chat-input-area { padding: 15px 20px; border-top: 1px solid #333; }
+.typing-indicator { display: flex; align-items: center; padding: 12px 16px; }
+.typing-dots { display: flex; gap: 5px; }
+.typing-dot { width: 8px; height: 8px; border-radius: 50%; background: #0d6efd; animation: typingBounce 1s infinite; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingBounce { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+.action-buttons { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.action-btn { padding: 4px 10px; border-radius: 15px; background: rgba(40,40,60,0.5); border: 1px solid #555; color: #aaa; font-size: 0.75rem; cursor: pointer; transition: all 0.2s; }
+.action-btn:hover { background: rgba(13,110,253,0.3); color: #0d6efd; border-color: #0d6efd; }
+</style>
+
+<script>
+const chatInput = document.getElementById('chat-input');
+const chatMessages = document.getElementById('chat-messages');
+let currentIocId = null;
+
+chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+
+function quickAction(ioc) {
+    chatInput.value = ioc;
+    sendMessage();
+}
+
+function sendMessage() {
+    const message = chatInput.value.trim();
+    if (!message) return;
+
+    // Add user message
+    addMessage('user', message);
+    chatInput.value = '';
+
+    // Show typing indicator
+    showTyping();
+
+    // Send to bot
+    fetch('/bot/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: message })
+    })
+    .then(r => r.json())
+    .then(data => {
+        removeTyping();
+        if (data.success) {
+            addMessage('bot', data.response, data.type);
+            if (data.ioc_id) {
+                currentIocId = data.ioc_id;
+                addActionButtons(data.ioc_id);
+            }
+        } else {
+            addMessage('bot', '❌ Error: ' + (data.error || 'Unknown error'), 'error');
+        }
+    })
+    .catch(err => {
+        removeTyping();
+        addMessage('bot', '❌ Connection error. Please try again.', 'error');
+    });
+}
+
+function addMessage(type, content, msgType) {
+    const div = document.createElement('div');
+    div.className = `chat-message ${type}-message`;
+
+    const avatar = document.createElement('div');
+    avatar.className = 'message-avatar';
+    avatar.innerHTML = type === 'bot' ? '<i class="fas fa-robot"></i>' : '<i class="fas fa-user"></i>';
+
+    const contentDiv = document.createElement('div');
+    contentDiv.className = 'message-content';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'message-bubble';
+
+    // Parse markdown-like formatting
+    let html = content;
+    html = html.replace(/## (.+)/g, '<h6 style="color:#fff;margin-top:8px;">$1</h6>');
+    html = html.replace(/### (.+)/g, '<h6 style="color:#0d6efd;">$1</h6>');
+    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/`(.+?)`/g, '<code>$1</code>');
+    html = html.replace(/\n/g, '<br>');
+    html = html.replace(/^- /g, '• ');
+
+    bubble.innerHTML = html;
+    contentDiv.appendChild(bubble);
+    div.appendChild(avatar);
+    div.appendChild(contentDiv);
+
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function addActionButtons(iocId) {
+    const div = document.createElement('div');
+    div.className = 'action-buttons';
+    div.innerHTML = `
+        <button class="action-btn" onclick="chatInput.value='analyze again';sendMessage()">
+            <i class="fas fa-redo me-1"></i>Analyze Again
+        </button>
+        <button class="action-btn" onclick="exportChatPDF(${iocId})">
+            <i class="fas fa-file-pdf me-1"></i>Export PDF
+        </button>
+        <button class="action-btn" onclick="window.location.href='/reports/view/${iocId}'">
+            <i class="fas fa-eye me-1"></i>View on Dashboard
+        </button>
+        <button class="action-btn" onclick="showNoteInput(${iocId})">
+            <i class="fas fa-sticky-note me-1"></i>Add Analyst Note
+        </button>
+    `;
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function showNoteInput(iocId) {
+    Swal.fire({
+        title: 'Add Analyst Note',
+        input: 'textarea',
+        inputPlaceholder: 'Enter your analysis note...',
+        showCancelButton: true,
+        confirmButtonText: 'Save Note',
+    }).then(result => {
+        if (result.isConfirmed && result.value) {
+            fetch('/bot/notes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ioc_id: iocId, content: result.value })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    addMessage('bot', `📝 Note saved by Desmond: "${result.value}"`, 'note');
+                    Swal.fire({ icon: 'success', title: 'Note Saved', timer: 1500 });
+                }
+            });
+        }
+    });
+}
+
+function exportChatPDF(iocId) {
+    window.location.href = `/reports/generate/pdf/${iocId}`;
+}
+
+function showTyping() {
+    const div = document.createElement('div');
+    div.className = 'chat-message bot-message typing-message';
+    div.id = 'typing-indicator';
+    div.innerHTML = `
+        <div class="message-avatar"><i class="fas fa-robot"></i></div>
+        <div class="message-content">
+            <div class="message-bubble">
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+                <small style="margin-left:10px;">ThreatBot is analyzing...</small>
+            </div>
+        </div>
+    `;
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function removeTyping() {
+    const typing = document.getElementById('typing-indicator');
+    if (typing) typing.remove();
+}
+</script>
+{% endblock %}

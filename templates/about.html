@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}About - ThreatBot{% endblock %}
+{% block page_title %}About{% endblock %}
+
+{% block content %}
+<div class="about-container animate__animated animate__fadeIn">
+    <div class="about-card glass-card">
+        <div class="about-hero">
+            <div class="hero-icon">
+                <i class="fas fa-shield-halved"></i>
+            </div>
+            <h2 class="hero-title">Automated Threat Intelligence Enrichment Bot for Alert Triage</h2>
+            <p class="hero-subtitle">Version 1.0</p>
+        </div>
+
+        <div class="about-section">
+            <h4><i class="fas fa-bullseye me-2"></i>Mission</h4>
+            <p>To empower Security Operations Center (SOC) analysts with automated, real-time threat intelligence enrichment that accelerates alert triage, reduces manual investigation time, and improves incident response effectiveness through the integration of multiple threat intelligence sources.</p>
+        </div>
+
+        <div class="about-section">
+            <h4><i class="fas fa-info-circle me-2"></i>Project Description</h4>
+            <p>This application is an Automated Threat Intelligence Enrichment Bot that receives Indicators of Compromise (IOCs) such as IP addresses, domains, URLs, hostnames, and file hashes. The system automatically enriches each IOC using live Threat Intelligence APIs (VirusTotal and AbuseIPDB) and generates analyst-friendly reports that help security analysts quickly determine whether the indicator is malicious or safe.</p>
+            <p>The bot workflow includes: input validation, API querying, threat score calculation, AI analyst summary generation, recommendations, database storage, interactive dashboard visualization, and downloadable PDF/CSV/JSON reports.</p>
+        </div>
+
+        <div class="about-section">
+            <h4><i class="fas fa-code me-2"></i>Technology Stack</h4>
+            <div class="tech-grid">
+                <div class="tech-item"><i class="fab fa-python"></i> Python</div>
+                <div class="tech-item"><i class="fas fa-fire"></i> Flask</div>
+                <div class="tech-item"><i class="fas fa-table"></i> SQLAlchemy</div>
+                <div class="tech-item"><i class="fas fa-database"></i> SQLite</div>
+                <div class="tech-item"><i class="fab fa-html5"></i> HTML5</div>
+                <div class="tech-item"><i class="fab fa-css3-alt"></i> CSS3</div>
+                <div class="tech-item"><i class="fab fa-js"></i> JavaScript</div>
+                <div class="tech-item"><i class="fas fa-bootstrap"></i> Bootstrap 5</div>
+                <div class="tech-item"><i class="fas fa-chart-bar"></i> Chart.js</div>
+                <div class="tech-item"><i class="fas fa-map"></i> Leaflet.js</div>
+                <div class="tech-item"><i class="fas fa-shield-alt"></i> VirusTotal API</div>
+                <div class="tech-item"><i class="fas fa-search"></i> AbuseIPDB API</div>
+                <div class="tech-item"><i class="fas fa-file-pdf"></i> ReportLab</div>
+                <div class="tech-item"><i class="fas fa-robot"></i> SweetAlert2</div>
+                <div class="tech-item"><i class="fas fa-animate"></i> Animate.css</div>
+            </div>
+        </div>
+
+        <div class="about-section">
+            <h4><i class="fas fa-user me-2"></i>Developer</h4>
+            <div class="developer-card">
+                <div class="dev-avatar">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <div class="dev-info">
+                    <h5>Desmond</h5>
+                    <p>Cybersecurity Student</p>
+                    <p class="text-muted">Project Owner &amp; Developer</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="about-section">
+            <h4><i class="fas fa-star me-2"></i>Key Features</h4>
+            <ul class="feature-list">
+                <li><i class="fas fa-check text-success me-2"></i>Real-time Threat Intelligence Enrichment</li>
+                <li><i class="fas fa-check text-success me-2"></i>VirusTotal &amp; AbuseIPDB API Integration</li>
+                <li><i class="fas fa-check text-success me-2"></i>Automated Threat Score Calculation (0-100)</li>
+                <li><i class="fas fa-check text-success me-2"></i>AI Analyst Summary Generation</li>
+                <li><i class="fas fa-check text-success me-2"></i>Interactive Geolocation Threat Map</li>
+                <li><i class="fas fa-check text-success me-2"></i>Batch CSV Analysis</li>
+                <li><i class="fas fa-check text-success me-2"></i>ThreatBot Chat Assistant</li>
+                <li><i class="fas fa-check text-success me-2"></i>Analyst Notes &amp; Recommendations</li>
+                <li><i class="fas fa-check text-success me-2"></i>PDF, CSV, JSON Report Export</li>
+                <li><i class="fas fa-check text-success me-2"></i>Interactive Dashboard &amp; Analytics</li>
+                <li><i class="fas fa-check text-success me-2"></i>API Health Monitoring</li>
+                <li><i class="fas fa-check text-success me-2"></i>Risk Gauge Speedometer</li>
+            </ul>
+        </div>
+
+        <div class="about-footer">
+            <p>&copy; 2026 Desmond. All Rights Reserved.</p>
+            <p>Automated Threat Intelligence Enrichment Bot for Alert Triage v1.0</p>
+        </div>
+    </div>
+</div>
+
+<style>
+.about-container { padding: 20px; max-width: 900px; margin: 0 auto; }
+.about-card { padding: 30px; }
+.about-hero { text-align: center; padding: 30px 0; }
+.hero-icon { font-size: 4rem; color: #0d6efd; }
+.hero-title { color: #fff; font-size: 1.8rem; }
+.hero-subtitle { color: #888; }
+.about-section { padding: 20px 0; border-bottom: 1px solid #333; }
+.about-section h4 { color: #fff; }
+.about-section p { color: #bbb; line-height: 1.8; }
+.tech-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 15px; }
+.tech-item { padding: 10px; background: rgba(30,30,50,0.5); border-radius: 8px; text-align: center; color: #ddd; }
+.tech-item i { margin-right: 5px; color: #0d6efd; }
+.developer-card { display: flex; align-items: center; gap: 15px; padding: 15px; background: rgba(30,30,50,0.5); border-radius: 10px; }
+.dev-avatar { width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #0d6efd, #6610f2); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: white; }
+.dev-info h5 { color: #fff; }
+.dev-info p { color: #bbb; margin: 0; }
+.feature-list { list-style: none; padding: 0; }
+.feature-list li { padding: 8px 0; color: #ddd; }
+.about-footer { text-align: center; padding: 20px; color: #888; }
+</style>
+{% endblock %}

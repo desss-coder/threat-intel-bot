@@ -1,0 +1,410 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - ThreatBot{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="stats-row animate__animated animate__fadeIn">
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-search"></i></div>
+        <div class="stat-details">
+            <span class="stat-value">{{ stats.total_searches }}</span>
+            <span class="stat-label">Total Searches</span>
+        </div>
+    </div>
+    <div class="stat-card stat-danger">
+        <div class="stat-icon"><i class="fas fa-skull-crossbones"></i></div>
+        <div class="stat-details">
+            <span class="stat-value">{{ stats.malicious_indicators }}</span>
+            <span class="stat-label">Malicious Indicators</span>
+        </div>
+    </div>
+    <div class="stat-card stat-warning">
+        <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="stat-details">
+            <span class="stat-value">{{ stats.suspicious_indicators }}</span>
+            <span class="stat-label">Suspicious Indicators</span>
+        </div>
+    </div>
+    <div class="stat-card stat-success">
+        <div class="stat-icon"><i class="fas fa-shield-alt"></i></div>
+        <div class="stat-details">
+            <span class="stat-value">{{ stats.clean_indicators }}</span>
+            <span class="stat-label">Clean Indicators</span>
+        </div>
+    </div>
+    <div class="stat-card stat-critical">
+        <div class="stat-icon"><i class="fas fa-fire"></i></div>
+        <div class="stat-details">
+            <span class="stat-value">{{ stats.critical_threats }}</span>
+            <span class="stat-label">Critical Threats</span>
+        </div>
+    </div>
+    <div class="stat-card stat-high">
+        <div class="stat-icon"><i class="fas fa-bolt"></i></div>
+        <div class="stat-details">
+            <span class="stat-value">{{ stats.high_risk_alerts }}</span>
+            <span class="stat-label">High Risk Alerts</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-server"></i></div>
+        <div class="stat-details">
+            <span class="stat-value" id="api-health">
+                {% if vt_status.online and abuse_status.online %}Healthy{% elif vt_status.online or abuse_status.online %}Partial{% else %}Down{% endif %}
+            </span>
+            <span class="stat-label">API Health Status</span>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+        <div class="stat-details">
+            <span class="stat-value">{{ stats.avg_api_response_time }}s</span>
+            <span class="stat-label">Avg API Response</span>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="charts-row animate__animated animate__fadeIn">
+    <!-- Threat Severity Chart -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <h5><i class="fas fa-chart-pie me-2"></i>IOC Distribution</h5>
+        </div>
+        <div class="chart-body">
+            <canvas id="iocDistChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Risk Level Distribution -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <h5><i class="fas fa-chart-bar me-2"></i>Threat Severity</h5>
+        </div>
+        <div class="chart-body">
+            <canvas id="severityChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Threat Trend -->
+    <div class="chart-card wide">
+        <div class="chart-header">
+            <h5><i class="fas fa-chart-line me-2"></i>Daily Threat Trend</h5>
+        </div>
+        <div class="chart-body">
+            <canvas id="trendChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Row -->
+<div class="bottom-row animate__animated animate__fadeIn">
+    <!-- Risk Gauge -->
+    <div class="gauge-card">
+        <div class="chart-header">
+            <h5><i class="fas fa-tachometer-alt me-2"></i>Risk Gauge</h5>
+        </div>
+        <div class="chart-body">
+            <canvas id="riskGauge" width="300" height="200"></canvas>
+            <div class="gauge-value" id="gauge-display">
+                {% if stats.total_searches > 0 %}
+                    {% set avg_score = (stats.malicious_indicators * 90 + stats.suspicious_indicators * 40 + stats.clean_indicators * 10) // stats.total_searches %}
+                {% else %}
+                    {% set avg_score = 0 %}
+                {% endif %}
+                <span class="gauge-number">{{ avg_score }}</span>
+                <span class="gauge-label">
+                    {% if avg_score <= 20 %}Low{% elif avg_score <= 50 %}Medium{% elif avg_score <= 80 %}High{% else %}Critical{% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Threat Countries -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <h5><i class="fas fa-globe me-2"></i>Top Threat Countries</h5>
+        </div>
+        <div class="chart-body">
+            <canvas id="countryChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Most Queried IOC Types -->
+    <div class="chart-card">
+        <div class="chart-header">
+            <h5><i class="fas fa-tags me-2"></i>IOC Type Distribution</h5>
+        </div>
+        <div class="chart-body">
+            <canvas id="iocTypeChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Lookups -->
+<div class="recent-lookups animate__animated animate__fadeIn">
+    <div class="lookup-card">
+        <div class="chart-header">
+            <h5><i class="fas fa-clock me-2"></i>Recent Lookups</h5>
+        </div>
+        <div class="lookup-body">
+            <table class="table table-dark table-hover">
+                <thead>
+                    <tr>
+                        <th>IOC</th>
+                        <th>Type</th>
+                        <th>Score</th>
+                        <th>Risk</th>
+                        <th>Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ioc in recent %}
+                    <tr>
+                        <td><code>{{ ioc.ioc_value[:30] }}{% if ioc.ioc_value|length > 30 %}...{% endif %}</code></td>
+                        <td><span class="badge bg-primary">{{ ioc.ioc_type }}</span></td>
+                        <td>
+                            <span class="threat-score-badge" style="background-color: {{ 'rgb(40,167,69)' if ioc.threat_score <= 20 else 'rgb(255,193,7)' if ioc.threat_score <= 50 else 'rgb(253,126,20)' if ioc.threat_score <= 80 else 'rgb(220,53,69)' }}">
+                                {{ ioc.threat_score }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if ioc.risk_level == 'Low' else 'warning' if ioc.risk_level == 'Medium' else 'danger' if ioc.risk_level == 'Critical' else 'orange' }}">
+                                {{ ioc.risk_level }}
+                            </span>
+                        </td>
+                        <td>{{ ioc.created_at.strftime('%Y-%m-%d %H:%M') if ioc.created_at else 'N/A' }}</td>
+                        <td>
+                            <a href="/reports/view/{{ ioc.id }}" class="btn btn-sm btn-outline-info">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not recent %}
+                    <tr><td colspan="6" class="text-center text-muted">No lookups yet. Start by analyzing an IOC!</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- API Status Panel -->
+<div class="api-panel animate__animated animate__fadeIn">
+    <div class="api-card">
+        <div class="chart-header">
+            <h5><i class="fas fa-server me-2"></i>API Health Monitor</h5>
+        </div>
+        <div class="api-body">
+            <div class="api-status-item">
+                <div class="api-logo vt-logo">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div class="api-details">
+                    <h6>VirusTotal</h6>
+                    <span class="api-status {% if vt_status.online %}online{% else %}offline{% endif %}">
+                        {% if vt_status.online %}<i class="fas fa-check-circle"></i> Online{% else %}<i class="fas fa-times-circle"></i> Offline{% endif %}
+                    </span>
+                    <span class="api-response">Response: {{ vt_status.response_time }}s</span>
+                    <span class="api-last">Last Success: {{ vt_status.last_success }}</span>
+                </div>
+            </div>
+            <div class="api-status-item">
+                <div class="api-logo abuse-logo">
+                    <i class="fas fa-search"></i>
+                </div>
+                <div class="api-details">
+                    <h6>AbuseIPDB</h6>
+                    <span class="api-status {% if abuse_status.online %}online{% else %}offline{% endif %}">
+                        {% if abuse_status.online %}<i class="fas fa-check-circle"></i> Online{% else %}<i class="fas fa-times-circle"></i> Offline{% endif %}
+                    </span>
+                    <span class="api-response">Response: {{ abuse_status.response_time }}s</span>
+                    <span class="api-last">Last Success: {{ abuse_status.last_success }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Dashboard Charts
+document.addEventListener('DOMContentLoaded', function() {
+    const darkTheme = {
+        backgroundColor: 'transparent',
+        borderColor: '#444',
+        color: '#aaa',
+    };
+
+    Chart.defaults.color = '#aaa';
+    Chart.defaults.borderColor = '#333';
+
+    // IOC Distribution Pie Chart
+    const iocDistData = {{ type_dist | tojson }};
+    new Chart(document.getElementById('iocDistChart'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(iocDistData).map(k => k.toUpperCase()),
+            datasets: [{
+                data: Object.values(iocDistData),
+                backgroundColor: ['#0d6efd', '#6610f2', '#20c997', '#fd7e14', '#dc3545', '#ffc107', '#17a2b8'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { position: 'bottom', labels: { padding: 15 } } }
+        }
+    });
+
+    // Severity Chart
+    const riskData = {{ risk_dist | tojson }};
+    const severityLabels = Object.keys(riskData);
+    const severityValues = Object.values(riskData);
+    const severityColors = severityLabels.map(l => 
+        l === 'Low' ? '#28a745' : l === 'Medium' ? '#ffc107' : l === 'High' ? '#fd7e14' : '#dc3545'
+    );
+    new Chart(document.getElementById('severityChart'), {
+        type: 'bar',
+        data: {
+            labels: severityLabels,
+            datasets: [{
+                label: 'Indicators',
+                data: severityValues,
+                backgroundColor: severityColors,
+                borderWidth: 0,
+                borderRadius: 5
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, grid: { color: '#333' } }, x: { grid: { display: false } } },
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // Daily Trend
+    const trendData = {{ daily_trend | tojson }};
+    new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels: trendData.map(d => d[0]),
+            datasets: [{
+                label: 'Lookups',
+                data: trendData.map(d => d[1]),
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13,110,253,0.1)',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, grid: { color: '#333' } }, x: { grid: { display: false } } }
+        }
+    });
+
+    // Country Chart
+    const countryData = {{ country_dist | tojson }};
+    new Chart(document.getElementById('countryChart'), {
+        type: 'bar',
+        data: {
+            labels: countryData.map(d => d[0]),
+            datasets: [{
+                label: 'Threats',
+                data: countryData.map(d => d[1]),
+                backgroundColor: '#dc3545',
+                borderWidth: 0,
+                borderRadius: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            indexAxis: 'y',
+            scales: { y: { grid: { display: false } }, x: { beginAtZero: true, grid: { color: '#333' } } },
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // IOC Type Chart
+    new Chart(document.getElementById('iocTypeChart'), {
+        type: 'polarArea',
+        data: {
+            labels: Object.keys(iocDistData).map(k => k.toUpperCase()),
+            datasets: [{
+                data: Object.values(iocDistData),
+                backgroundColor: ['rgba(13,110,253,0.7)', 'rgba(102,16,242,0.7)', 'rgba(32,201,151,0.7)', 'rgba(253,126,20,0.7)', 'rgba(220,53,69,0.7)', 'rgba(255,193,7,0.7)', 'rgba(23,162,184,0.7)']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // Risk Gauge (Speedometer)
+    drawGauge({{ avg_score }});
+});
+
+function drawGauge(score) {
+    const canvas = document.getElementById('riskGauge');
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    const centerX = width / 2;
+    const centerY = height - 20;
+    const radius = 120;
+
+    ctx.clearRect(0, 0, width, height);
+
+    // Arc segments
+    const segments = [
+        { start: 0.75, end: 1.0, color: '#28a745' },
+        { start: 0.5, end: 0.75, color: '#ffc107' },
+        { start: 0.25, end: 0.5, color: '#fd7e14' },
+        { start: 0.0, end: 0.25, color: '#dc3545' }
+    ];
+
+    segments.forEach(seg => {
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, Math.PI * seg.start, Math.PI * seg.end);
+        ctx.lineWidth = 20;
+        ctx.strokeStyle = seg.color;
+        ctx.stroke();
+    });
+
+    // Labels
+    ctx.font = '12px Arial';
+    ctx.fillStyle = '#28a745';
+    ctx.fillText('0', centerX - radius - 15, centerY + 5);
+    ctx.fillStyle = '#dc3545';
+    ctx.fillText('100', centerX + radius + 5, centerY + 5);
+    ctx.fillStyle = '#ffc107';
+    ctx.fillText('50', centerX, centerY - radius - 10);
+
+    // Needle
+    const angle = Math.PI * (1.0 - score / 100);
+    const needleLength = radius - 20;
+    const needleX = centerX + needleLength * Math.cos(angle);
+    const needleY = centerY + needleLength * Math.sin(angle);
+
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.lineTo(needleX, needleY);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#fff';
+    ctx.stroke();
+
+    // Center dot
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+}
+</script>
+{% endblock %}

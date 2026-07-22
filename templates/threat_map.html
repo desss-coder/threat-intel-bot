@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Threat Map - ThreatBot{% endblock %}
+{% block page_title %}Threat Map{% endblock %}
+
+{% block content %}
+<div class="map-container animate__animated animate__fadeIn">
+    <div class="map-card glass-card">
+        <div class="map-header">
+            <h4><i class="fas fa-map-marked-alt me-2"></i>Interactive Threat Map</h4>
+            <p class="text-muted">Geolocation visualization of analyzed indicators</p>
+        </div>
+        <div class="map-body">
+            <div id="threat-map" style="height: 600px; width: 100%; border-radius: 10px;"></div>
+        </div>
+        <div class="map-footer mt-3">
+            <div class="marker-legend">
+                <span class="legend-item"><span class="legend-dot green"></span> Safe (0-20)</span>
+                <span class="legend-item"><span class="legend-dot yellow"></span> Medium (21-50)</span>
+                <span class="legend-item"><span class="legend-dot orange"></span> High (51-80)</span>
+                <span class="legend-item"><span class="legend-dot red"></span> Critical (81-100)</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.map-container { padding: 20px; }
+.map-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; }
+.legend-item { display: inline-flex; align-items: center; margin-right: 20px; color: #ccc; }
+.legend-dot { width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; }
+.legend-dot.green { background: #28a745; }
+.legend-dot.yellow { background: #ffc107; }
+.legend-dot.orange { background: #fd7e14; }
+.legend-dot.red { background: #dc3545; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize map
+    const map = L.map('threat-map', {
+        center: [20, 0],
+        zoom: 2,
+        minZoom: 2,
+        maxZoom: 18
+    });
+
+    // Dark tile layer
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+    }).addTo(map);
+
+    // Fetch markers
+    fetch('/map/markers')
+    .then(r => r.json())
+    .then(data => {
+        if (data.success && data.markers.length > 0) {
+            data.markers.forEach(m => {
+                const markerColor = m.color;
+                const circle = L.circleMarker([m.lat, m.lng], {
+                    radius: 8 + (m.threat_score / 10),
+                    fillColor: markerColor,
+                    color: markerColor,
+                    weight: 2,
+                    opacity: 0.8,
+                    fillOpacity: 0.6
+                }).addTo(map);
+
+                circle.bindPopup(`
+                    <div style="font-family: sans-serif; min-width: 200px;">
+                        <h6 style="margin-bottom: 8px; color: ${markerColor};">${m.ioc_value}</h6>
+                        <table style="width: 100%; font-size: 12px;">
+                            <tr><td><b>Type:</b></td><td>${m.ioc_type}</td></tr>
+                            <tr><td><b>Country:</b></td><td>${m.country}</td></tr>
+                            <tr><td><b>City:</b></td><td>${m.city || 'N/A'}</td></tr>
+                            <tr><td><b>ISP:</b></td><td>${m.isp}</td></tr>
+                            <tr><td><b>Abuse Confidence:</b></td><td>${m.abuse_confidence}%</td></tr>
+                            <tr><td><b>Threat Score:</b></td><td style="color: ${markerColor}; font-weight: bold;">${m.threat_score}/100</td></tr>
+                            <tr><td><b>Risk Level:</b></td><td>${m.risk_level}</td></tr>
+                        </table>
+                    </div>
+                `);
+            });
+
+            // Fit bounds
+            const group = L.featureGroup(data.markers.map(m => L.circleMarker([m.lat, m.lng])));
+        }
+    });
+});
+</script>
+{% endblock %}

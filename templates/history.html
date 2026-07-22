@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}History - ThreatBot{% endblock %}
+{% block page_title %}Search History{% endblock %}
+
+{% block content %}
+<div class="history-container animate__animated animate__fadeIn">
+    <div class="history-card glass-card">
+        <div class="card-header">
+            <h4><i class="fas fa-history me-2"></i>Search History</h4>
+            <div class="header-actions">
+                <div class="filter-group">
+                    <select id="filter-type" class="form-select form-select-sm" onchange="loadHistory()">
+                        <option value="">All Types</option>
+                        <option value="ip">IP</option>
+                        <option value="domain">Domain</option>
+                        <option value="url">URL</option>
+                        <option value="hostname">Hostname</option>
+                        <option value="md5">MD5</option>
+                        <option value="sha1">SHA1</option>
+                        <option value="sha256">SHA256</option>
+                    </select>
+                    <select id="filter-risk" class="form-select form-select-sm" onchange="loadHistory()">
+                        <option value="">All Risks</option>
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                    <input type="text" id="search-input" class="form-control form-control-sm" placeholder="Search IOC..." onkeyup="loadHistory()">
+                </div>
+                <button class="btn btn-sm btn-outline-success" onclick="exportHistory()">
+                    <i class="fas fa-download me-1"></i>Export
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <table class="table table-dark table-hover" id="history-table">
+                <thead>
+                    <tr>
+                        <th>IOC</th>
+                        <th>Type</th>
+                        <th>Score</th>
+                        <th>Risk</th>
+                        <th>VT Malicious</th>
+                        <th>Abuse Conf.</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+            </table>
+            <div class="pagination-controls" id="pagination"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+.history-container { padding: 20px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; flex-wrap: wrap; }
+.filter-group { display: flex; gap: 8px; align-items: center; }
+.pagination-controls { display: flex; justify-content: center; gap: 5px; margin-top: 15px; }
+.page-btn { padding: 5px 10px; border-radius: 5px; background: rgba(13,110,253,0.2); border: 1px solid rgba(13,110,253,0.4); color: #0d6efd; cursor: pointer; }
+.page-btn:hover { background: rgba(13,110,253,0.4); }
+.page-btn.active { background: #0d6efd; color: white; }
+</style>
+
+<script>
+let currentPage = 1;
+
+function loadHistory() {
+    const search = document.getElementById('search-input').value;
+    const type = document.getElementById('filter-type').value;
+    const risk = document.getElementById('filter-risk').value;
+
+    fetch(`/history/data?page=${currentPage}&per_page=20&search=${search}&type=${type}&risk=${risk}`)
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            const tbody = document.getElementById('history-body');
+            tbody.innerHTML = '';
+            data.data.forEach(ioc => {
+                const scoreColor = ioc.threat_score <= 20 ? '#28a745' : ioc.threat_score <= 50 ? '#ffc107' : ioc.threat_score <= 80 ? '#fd7e14' : '#dc3545';
+                const riskBg = ioc.risk_level === 'Low' ? 'success' : ioc.risk_level === 'Medium' ? 'warning' : ioc.risk_level === 'High' ? 'orange' : 'danger';
+                tbody.innerHTML += `<tr>
+                    <td><code>${ioc.ioc_value.substring(0,25)}</code></td>
+                    <td><span class="badge bg-primary">${ioc.ioc_type}</span></td>
+                    <td><span style="color:${scoreColor};font-weight:bold">${ioc.threat_score}</span></td>
+                    <td><span class="badge bg-${riskBg}">${ioc.risk_level}</span></td>
+                    <td>${ioc.vt_malicious}</td>
+                    <td>${ioc.abuse_confidence}%</td>
+                    <td>${ioc.created_at ? ioc.created_at.split('T')[0] : 'N/A'}</td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <a href="/reports/view/${ioc.id}" class="btn btn-outline-info"><i class="fas fa-eye"></i></a>
+                            <button class="btn btn-outline-danger" onclick="deleteRecord(${ioc.id})"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>`;
+            });
+
+            // Pagination
+            const totalPages = Math.ceil(data.total / data.per_page);
+            const pagDiv = document.getElementById('pagination');
+            pagDiv.innerHTML = '';
+            for (let i = 1; i <= totalPages; i++) {
+                pagDiv.innerHTML += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="currentPage=${i};loadHistory()">${i}</button>`;
+            }
+        }
+    });
+}
+
+function deleteRecord(id) {
+    Swal.fire({ title: 'Delete this record?', icon: 'warning', showCancelButton: true })
+    .then(result => {
+        if (result.isConfirmed) {
+            fetch(`/history/delete/${id}`, { method: 'DELETE' })
+            .then(r => r.json()).then(data => {
+                if (data.success) { loadHistory(); Swal.fire({ icon: 'success', title: 'Deleted', timer: 1500 }); }
+            });
+        }
+    });
+}
+
+function exportHistory() {
+    fetch('/history/export').then(r => r.json()).then(data => {
+        if (data.success) {
+            const blob = new Blob([data.content], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'threat_history.csv'; a.click();
+        }
+    });
+}
+
+loadHistory();
+</script>
+{% endblock %}

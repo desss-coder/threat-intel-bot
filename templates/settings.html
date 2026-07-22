@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Settings - ThreatBot{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="settings-container animate__animated animate__fadeIn">
+    <!-- Theme Settings -->
+    <div class="settings-card glass-card">
+        <div class="card-header">
+            <h5><i class="fas fa-palette me-2"></i>Theme Settings</h5>
+        </div>
+        <div class="card-body">
+            <div class="theme-options">
+                <button class="theme-btn active" id="dark-theme-btn" onclick="setTheme('dark')">
+                    <i class="fas fa-moon me-2"></i>Dark Mode
+                </button>
+                <button class="theme-btn" id="light-theme-btn" onclick="setTheme('light')">
+                    <i class="fas fa-sun me-2"></i>Light Mode
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Status -->
+    <div class="settings-card glass-card">
+        <div class="card-header">
+            <h5><i class="fas fa-server me-2"></i>API Health Status</h5>
+            <button class="btn btn-sm btn-outline-primary" onclick="testAPIs()">
+                <i class="fas fa-plug me-1"></i>Test Connections
+            </button>
+        </div>
+        <div class="card-body" id="api-status-body">
+            <div class="api-status-row">
+                <div class="api-logo vt-logo"><i class="fas fa-shield-alt"></i></div>
+                <div class="api-info">
+                    <span class="api-name">VirusTotal</span>
+                    <span class="api-status-dot" id="vt-dot"><i class="fas fa-circle text-secondary"></i> Checking...</span>
+                    <span class="api-response-time" id="vt-time">-</span>
+                </div>
+            </div>
+            <div class="api-status-row">
+                <div class="api-logo abuse-logo"><i class="fas fa-search"></i></div>
+                <div class="api-info">
+                    <span class="api-name">AbuseIPDB</span>
+                    <span class="api-status-dot" id="abuse-dot"><i class="fas fa-circle text-secondary"></i> Checking...</span>
+                    <span class="api-response-time" id="abuse-time">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Database Management -->
+    <div class="settings-card glass-card">
+        <div class="card-header">
+            <h5><i class="fas fa-database me-2"></i>Database Management</h5>
+        </div>
+        <div class="card-body">
+            <div class="db-actions">
+                <button class="btn btn-outline-warning" onclick="clearDatabase()">
+                    <i class="fas fa-trash me-2"></i>Clear Database
+                </button>
+                <button class="btn btn-outline-info" onclick="backupDatabase()">
+                    <i class="fas fa-download me-2"></i>Backup Database
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Keys Info -->
+    <div class="settings-card glass-card">
+        <div class="card-header">
+            <h5><i class="fas fa-key me-2"></i>API Configuration</h5>
+        </div>
+        <div class="card-body">
+            <div class="api-key-info">
+                <p><i class="fas fa-info-circle me-1 text-info"></i>API keys are loaded from the <code>.env</code> file. Never hardcode API keys.</p>
+                <table class="table table-dark table-sm">
+                    <thead><tr><th>API</th><th>Key Set</th><th>Source</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td>VirusTotal</td>
+                            <td><span class="badge bg-success">Configured</span></td>
+                            <td>.env file</td>
+                        </tr>
+                        <tr>
+                            <td>AbuseIPDB</td>
+                            <td><span class="badge bg-success">Configured</span></td>
+                            <td>.env file</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.settings-container { padding: 20px; }
+.settings-card { margin-bottom: 15px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; }
+.card-body { padding: 15px 20px; }
+.theme-options { display: flex; gap: 10px; }
+.theme-btn { padding: 10px 20px; border-radius: 10px; background: rgba(30,30,50,0.5); border: 2px solid #444; color: #aaa; cursor: pointer; transition: all 0.3s; }
+.theme-btn.active { border-color: #0d6efd; color: #0d6efd; background: rgba(13,110,253,0.2); }
+.api-status-row { display: flex; align-items: center; padding: 10px; background: rgba(30,30,50,0.5); border-radius: 8px; margin-bottom: 8px; }
+.api-logo { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; margin-right: 12px; }
+.vt-logo { background: linear-gradient(135deg, #0d6efd, #6610f2); }
+.abuse-logo { background: linear-gradient(135deg, #fd7e14, #dc3545); }
+.api-name { font-weight: bold; color: #fff; }
+.api-status-dot { margin-left: 10px; }
+.api-response-time { margin-left: 10px; color: #888; }
+.db-actions { display: flex; gap: 10px; }
+</style>
+
+<script>
+function setTheme(theme) {
+    fetch('/settings/theme', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ theme: theme })
+    }).then(r => r.json()).then(data => {
+        if (data.success) {
+            if (theme === 'light') {
+                document.documentElement.setAttribute('data-bs-theme', 'light');
+                document.body.style.background = '#f8f9fa';
+                document.getElementById('dark-theme-btn').classList.remove('active');
+                document.getElementById('light-theme-btn').classList.add('active');
+            } else {
+                document.documentElement.setAttribute('data-bs-theme', 'dark');
+                document.body.style.background = '';
+                document.getElementById('light-theme-btn').classList.remove('active');
+                document.getElementById('dark-theme-btn').classList.add('active');
+            }
+            Swal.fire({ icon: 'success', title: `Theme set to ${theme}`, timer: 1500 });
+        }
+    });
+}
+
+function testAPIs() {
+    Swal.fire({ title: 'Testing API Connections...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    fetch('/settings/test-api', { method: 'POST' })
+    .then(r => r.json())
+    .then(data => {
+        Swal.close();
+        if (data.success) {
+            const vt = data.virustotal;
+            const abuse = data.abuseipdb;
+
+            document.getElementById('vt-dot').innerHTML = vt.online
+                ? '<i class="fas fa-circle text-success"></i> Online'
+                : '<i class="fas fa-circle text-danger"></i> Offline';
+            document.getElementById('vt-time').textContent = `Response: ${vt.response_time}s | ${vt.status}`;
+
+            document.getElementById('abuse-dot').innerHTML = abuse.online
+                ? '<i class="fas fa-circle text-success"></i> Online'
+                : '<i class="fas fa-circle text-danger"></i> Offline';
+            document.getElementById('abuse-time').textContent = `Response: ${abuse.response_time}s | ${abuse.status}`;
+
+            Swal.fire({ icon: 'success', title: 'API Test Complete' });
+        }
+    });
+}
+
+function clearDatabase() {
+    Swal.fire({
+        title: 'Clear Database?',
+        text: 'This will delete all IOC records, notes, and search history!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, clear all',
+        confirmButtonColor: '#dc3545'
+    }).then(result => {
+        if (result.isConfirmed) {
+            fetch('/settings/clear-database', { method: 'POST' })
+            .then(r => r.json()).then(data => {
+                if (data.success) {
+                    Swal.fire({ icon: 'success', title: 'Database Cleared', timer: 2000 });
+                }
+            });
+        }
+    });
+}
+
+function backupDatabase() {
+    fetch('/settings/backup-database', { method: 'POST' })
+    .then(r => r.json()).then(data => {
+        if (data.success) {
+            Swal.fire({ icon: 'success', title: 'Backup Complete', text: data.message });
+        } else {
+            Swal.fire({ icon: 'error', title: 'Backup Failed', text: data.error });
+        }
+    });
+}
+
+// Test APIs on page load
+testAPIs();
+</script>
+{% endblock %}
